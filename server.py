@@ -1,4 +1,5 @@
 import json
+
 from flask import Flask,render_template,request,redirect,flash,url_for
 
 
@@ -28,34 +29,65 @@ def index():
 def showSummary():
     club = next((club for club in clubs if club['email'] == request.form['email']), None)
     if not club:
-        return "Error: Club not found", 404  # Return an error response or handle it gracefully
+        return "Error: Club not found", 404 
     return render_template('welcome.html', club=club, competitions=competitions)
 
    
-
 
 @app.route('/book/<competition>/<club>')
 def book(competition,club):
     foundClub = [c for c in clubs if c['name'] == club][0]
     foundCompetition = [c for c in competitions if c['name'] == competition][0]
+
     if foundClub and foundCompetition:
         return render_template('booking.html',club=foundClub,competition=foundCompetition)
     else:
         flash("Something went wrong-please try again")
         return render_template('welcome.html', club=club, competitions=competitions)
+MAX_BOOK = 12
 
-
-@app.route('/purchasePlaces',methods=['POST'])
+@app.route('/purchasePlaces', methods=['POST'])
 def purchasePlaces():
-    competition = [c for c in competitions if c['name'] == request.form['competition']][0]
-    club = [c for c in clubs if c['name'] == request.form['club']][0]
-    placesRequired = int(request.form['places'])
-    competition['numberOfPlaces'] = int(competition['numberOfPlaces'])-placesRequired
-    flash('Great-booking complete!')
-    return render_template('welcome.html', club=club, competitions=competitions)
-
-
-# TODO: Add route for points display
+    try:
+        # 1. Récupération des données
+        competition = next(c for c in competitions if c['name'] == request.form['competition'])
+        club = next(c for c in clubs if c['name'] == request.form['club'])
+        placesRequired = int(request.form['places'])
+        
+        # 2. VÉRIFICATION DES POINTS
+        club_points = int(club['points'])
+        if club_points < placesRequired:
+            flash(f"Erreur : Votre club n'a que {club_points} points, mais vous demandez {placesRequired} places !")
+            return render_template('welcome.html', club=club, competitions=competitions)
+        
+        # 3. VÉRIFICATION LIMITE DE 12 PLACES
+        if placesRequired > MAX_BOOK:
+            flash(f"Erreur : Vous ne pouvez pas réserver plus de {MAX_BOOK} places à la fois !")
+            return render_template('welcome.html', club=club, competitions=competitions)
+        
+        # 4. VÉRIFICATION PLACES DISPONIBLES
+        available_places = int(competition['numberOfPlaces'])
+        if available_places < placesRequired:
+            flash(f"Erreur : Il ne reste que {available_places} places disponibles !")
+            return render_template('welcome.html', club=club, competitions=competitions)
+        
+        # 5. ✅ TOUTES LES VÉRIFICATIONS PASSÉES - EFFECTUER LA RÉSERVATION
+        
+        # Dédution des places de la compétition
+        competition['numberOfPlaces'] = available_places - placesRequired
+        
+        # ⭐ DÉDUCTION DES POINTS DU CLUB (1 point = 1 place)
+        club['points'] = club_points - placesRequired
+        
+        flash(f'Réservation réussie ! {placesRequired} places réservées pour {competition["name"]}.')
+        return render_template('welcome.html', club=club, competitions=competitions)
+        
+    except StopIteration:
+        flash("Erreur : Club ou compétition non trouvé")
+        return render_template('welcome.html', club=club, competitions=competitions)
+    except ValueError:
+        flash("Erreur : Nombre de places invalide")
+        return render_template('welcome.html', club=club, competitions=competitions)
 
 
 @app.route('/logout')
