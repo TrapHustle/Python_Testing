@@ -28,6 +28,26 @@ def loadCompetitions():
             _LAST_LOAD_TIME = current_time
     return _COMPETITIONS_CACHE
 
+def save_clubs():
+    """Sauvegarde les clubs dans le fichier JSON"""
+    try:
+        with open('clubs.json', 'w') as f:
+            json.dump({'clubs': clubs}, f, indent=4)
+        return True
+    except Exception as e:
+        print(f"Erreur sauvegarde clubs: {e}")
+        return False
+
+def save_competitions():
+    """Sauvegarde les compétitions dans le fichier JSON"""
+    try:
+        with open('competitions.json', 'w') as f:
+            json.dump({'competitions': competitions}, f, indent=4)
+        return True
+    except Exception as e:
+        print(f"Erreur sauvegarde compétitions: {e}")
+        return False
+
 app = Flask(__name__)
 app.secret_key = 'something_special'
 
@@ -109,6 +129,12 @@ def purchasePlaces():
         
         # ⭐ DÉDUCTION DES POINTS DU CLUB (1 point = 1 place)
         club['points'] = club_points - placesRequired
+        
+        # 💾 SAUVEGARDE DES MODIFICATIONS
+        save_success = save_clubs() and save_competitions()
+        
+        if not save_success:
+            flash("Attention : Problème de sauvegarde des données")
         
         # Vérification performance mise à jour < 2 secondes
         update_time = time.time() - start_time
