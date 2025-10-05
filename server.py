@@ -36,14 +36,21 @@ def showSummary():
 
 @app.route('/book/<competition>/<club>')
 def book(competition,club):
-    foundClub = [c for c in clubs if c['name'] == club][0]
-    foundCompetition = [c for c in competitions if c['name'] == competition][0]
-
-    if foundClub and foundCompetition:
-        return render_template('booking.html',club=foundClub,competition=foundCompetition)
-    else:
-        flash("Something went wrong-please try again")
+    try:
+        foundClub = next(c for c in clubs if c['name'] == club)
+        foundCompetition = next(c for c in competitions if c['name'] == competition)
+        
+        if foundClub and foundCompetition:
+            return render_template('booking.html',club=foundClub,competition=foundCompetition)
+        else:
+            flash("Erreur : Club ou compétition non trouvé")
+            return render_template('welcome.html', club=club, competitions=competitions)
+            
+    except StopIteration:
+        flash("Erreur : Club ou compétition non trouvé")
         return render_template('welcome.html', club=club, competitions=competitions)
+
+
 MAX_BOOK = 12
 
 @app.route('/purchasePlaces', methods=['POST'])
@@ -90,6 +97,18 @@ def purchasePlaces():
         return render_template('welcome.html', club=club, competitions=competitions)
 
 
+@app.route('/points')
+def pointsDisplay():
+    """Affiche le tableau public des points de tous les clubs"""
+    try:
+        # Trier les clubs par points décroissants (optionnel)
+        sorted_clubs = sorted(clubs, key=lambda x: int(x['points']), reverse=True)
+        return render_template('points.html', clubs=sorted_clubs)
+    except Exception as e:
+        flash("Erreur lors du chargement du tableau des points")
+        return render_template('points.html', clubs=clubs)
+
+        
 @app.route('/logout')
 def logout():
     return redirect(url_for('index'))
