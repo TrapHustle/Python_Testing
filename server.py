@@ -1,23 +1,37 @@
 import json
+import time
+from flask import Flask, render_template, request, redirect, flash, url_for
 
-from flask import Flask,render_template,request,redirect,flash,url_for
-
+# Cache simple pour les performances
+_CLUBS_CACHE = None
+_COMPETITIONS_CACHE = None
+_LAST_LOAD_TIME = None
+CACHE_DURATION = 30  # seconds
 
 def loadClubs():
-    with open('clubs.json') as c:
-         listOfClubs = json.load(c)['clubs']
-         return listOfClubs
-
+    global _CLUBS_CACHE, _LAST_LOAD_TIME
+    current_time = time.time()
+    
+    if _CLUBS_CACHE is None or (_LAST_LOAD_TIME and (current_time - _LAST_LOAD_TIME) > CACHE_DURATION):
+        with open('clubs.json') as c:
+            _CLUBS_CACHE = json.load(c)['clubs']
+            _LAST_LOAD_TIME = current_time
+    return _CLUBS_CACHE
 
 def loadCompetitions():
-    with open('competitions.json') as comps:
-         listOfCompetitions = json.load(comps)['competitions']
-         return listOfCompetitions
-
+    global _COMPETITIONS_CACHE, _LAST_LOAD_TIME
+    current_time = time.time()
+    
+    if _COMPETITIONS_CACHE is None or (_LAST_LOAD_TIME and (current_time - _LAST_LOAD_TIME) > CACHE_DURATION):
+        with open('competitions.json') as comps:
+            _COMPETITIONS_CACHE = json.load(comps)['competitions']
+            _LAST_LOAD_TIME = current_time
+    return _COMPETITIONS_CACHE
 
 app = Flask(__name__)
 app.secret_key = 'something_special'
 
+# Chargement initial
 competitions = loadCompetitions()
 clubs = loadClubs()
 
@@ -25,23 +39,28 @@ clubs = loadClubs()
 def index():
     return render_template('index.html')
 
-@app.route('/showSummary',methods=['POST'])
+@app.route('/showSummary', methods=['POST'])
 def showSummary():
+    start_time = time.time()
     club = next((club for club in clubs if club['email'] == request.form['email']), None)
     if not club:
         return "Error: Club not found", 404 
+    
+    # Vérification performance < 5 secondes
+    load_time = time.time() - start_time
+    if load_time > 5:
+        app.logger.warning(f"Chargement des compétitions trop long: {load_time:.2f}s")
+    
     return render_template('welcome.html', club=club, competitions=competitions)
 
-   
-
 @app.route('/book/<competition>/<club>')
-def book(competition,club):
+def book(competition, club):
     try:
         foundClub = next(c for c in clubs if c['name'] == club)
         foundCompetition = next(c for c in competitions if c['name'] == competition)
         
         if foundClub and foundCompetition:
-            return render_template('booking.html',club=foundClub,competition=foundCompetition)
+            return render_template('booking.html', club=foundClub, competition=foundCompetition)
         else:
             flash("Erreur : Club ou compétition non trouvé")
             return render_template('welcome.html', club=club, competitions=competitions)
@@ -50,11 +69,11 @@ def book(competition,club):
         flash("Erreur : Club ou compétition non trouvé")
         return render_template('welcome.html', club=club, competitions=competitions)
 
-
 MAX_BOOK = 12
 
 @app.route('/purchasePlaces', methods=['POST'])
 def purchasePlaces():
+    start_time = time.time()
     try:
         # 1. Récupération des données
         competition = next(c for c in competitions if c['name'] == request.form['competition'])
@@ -91,6 +110,11 @@ def purchasePlaces():
         # ⭐ DÉDUCTION DES POINTS DU CLUB (1 point = 1 place)
         club['points'] = club_points - placesRequired
         
+        # Vérification performance mise à jour < 2 secondes
+        update_time = time.time() - start_time
+        if update_time > 2:
+            app.logger.warning(f"Mise à jour des points trop longue: {update_time:.2f}s")
+        
         flash(f'Réservation réussie ! {placesRequired} places réservées pour {competition["name"]}.')
         return render_template('welcome.html', club=club, competitions=competitions)
         
@@ -101,19 +125,25 @@ def purchasePlaces():
         flash("Erreur : Nombre de places invalide")
         return render_template('welcome.html', club=club, competitions=competitions)
 
-
 @app.route('/points')
 def pointsDisplay():
-    """Affiche le tableau public des points de tous les clubs"""
+    """Affiche le tableau public des points de tous les clubs - Lecture seule, pas de connexion requise"""
     try:
-        # Trier les clubs par points décroissants (optionnel)
+        start_time = time.time()
+        
+        # Trier les clubs par points décroissants
         sorted_clubs = sorted(clubs, key=lambda x: int(x['points']), reverse=True)
+        
+        # Vérification performance < 5 secondes
+        load_time = time.time() - start_time
+        if load_time > 5:
+            app.logger.warning(f"Chargement du tableau des points trop long: {load_time:.2f}s")
+        
         return render_template('points.html', clubs=sorted_clubs)
     except Exception as e:
         flash("Erreur lors du chargement du tableau des points")
         return render_template('points.html', clubs=clubs)
 
-        
 @app.route('/logout')
 def logout():
     return redirect(url_for('index'))
