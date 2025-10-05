@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html style="font-size: 16px;" lang="fr">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="keywords" content="CLub de santé et de remise en forme, Compétitions sportives, Réservation de places">
+    <meta name="description" content="Plateforme de gestion des compétitions sportives">
+    <title>{% block title %}CompetitionManager{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/nicepage.css') }}" media="screen">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/Page-1.css') }}" media="screen">
+    <script class="u-script" type="text/javascript" src="{{ url_for('static', filename='js/jquery.js') }}" defer=""></script>
+    <script class="u-script" type="text/javascript" src="{{ url_for('static', filename='js/nicepage.js') }}" defer=""></script>
+    <link id="u-page-google-font" rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&amp;family=Roboto:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&amp;family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800&amp;family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900">
+</head>
+<body data-path-to-root="./" data-include-products="false" class="u-body u-clearfix u-xl-mode" data-lang="fr">
+    
+    <!-- Header Navigation -->
+    <header class="u-clearfix u-header u-header" id="header">
+        <div class="u-clearfix u-sheet u-valign-middle u-sheet-1">
+            <a href="{{ url_for('index') }}" class="u-image u-logo u-image-1">
+                <img src="{{ url_for('static', filename='images/default-logo.png') }}" class="u-logo-image u-logo-image-1">
+            </a>
+            <nav class="u-menu u-menu-one-level u-offcanvas u-menu-1" role="navigation" aria-label="Menu navigation">
+                <div class="menu-collapse" style="font-size: 1rem; letter-spacing: 0px;">
+                    <a class="u-button-style u-custom-left-right-menu-spacing u-custom-padding-bottom u-custom-top-bottom-menu-spacing u-hamburger-link u-nav-link u-text-active-palette-1-base u-text-hover-palette-2-base" href="#" tabindex="-1" aria-label="Open menu" aria-controls="8c4f">
+                        <svg class="u-svg-link" viewBox="0 0 24 24"><use xlink:href="#menu-hamburger"></use></svg>
+                        <svg class="u-svg-content" version="1.1" id="menu-hamburger" viewBox="0 0 16 16" x="0px" y="0px" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg"><g><rect y="1" width="16" height="2"></rect><rect y="7" width="16" height="2"></rect><rect y="13" width="16" height="2"></rect></g></svg>
+                    </a>
+                </div>
+                <div class="u-nav-container">
+                    <ul class="u-nav u-unstyled u-nav-1" role="menubar">
+                        {% if session.club_email %}
+                            <li class="u-nav-item" role="none"><a class="u-button-style u-nav-link u-text-active-palette-1-base u-text-hover-palette-2-base" href="{{ url_for('showSummary') }}" style="padding: 10px 20px;" role="menuitem">Tableau de bord</a></li>
+                            <li class="u-nav-item" role="none"><a class="u-button-style u-nav-link u-text-active-palette-1-base u-text-hover-palette-2-base" href="{{ url_for('pointsDisplay') }}" style="padding: 10px 20px;" role="menuitem">Classement</a></li>
+                            <li class="u-nav-item" role="none"><a class="u-button-style u-nav-link u-text-active-palette-1-base u-text-hover-palette-2-base" href="{{ url_for('logout') }}" style="padding: 10px 20px;" role="menuitem">Déconnexion</a></li>
+                        {% else %}
+                            <li class="u-nav-item" role="none"><a class="u-button-style u-nav-link u-text-active-palette-1-base u-text-hover-palette-2-base" href="{{ url_for('index') }}" style="padding: 10px 20px;" role="menuitem">Connexion</a></li>
+                            <li class="u-nav-item" role="none"><a class="u-button-style u-nav-link u-text-active-palette-1-base u-text-hover-palette-2-base" href="{{ url_for('pointsDisplay') }}" style="padding: 10px 20px;" role="menuitem">Classement</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="u-section-1" style="padding: 20px 0;">
+                <div class="u-sheet u-sheet-1">
+                    {% for category, message in messages %}
+                        <div class="u-align-center u-container-align-center u-container-style u-custom-border u-list-item u-palette-2-base u-repeater-item u-shape-rectangle" style="margin: 10px auto; max-width: 600px;">
+                            <div class="u-container-layout u-similar-container u-container-layout-1">
+                                <p class="u-text u-text-{{ '2' if category == 'success' else '3' }}" style="color: white; margin: 0; padding: 15px;">{{ message }}</p>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="u-align-center u-clearfix u-container-align-center u-footer u-grey-80 u-footer" id="footer">
+        <div class="u-clearfix u-sheet u-sheet-1">
+            <p class="u-small-text u-text u-text-variant u-text-1">CompetitionManager - Plateforme de gestion des compétitions sportives</p>
+        </div>
+    </footer>
+</body>
+</html>
