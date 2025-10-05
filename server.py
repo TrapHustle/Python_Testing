@@ -61,24 +61,29 @@ def purchasePlaces():
         club = next(c for c in clubs if c['name'] == request.form['club'])
         placesRequired = int(request.form['places'])
         
-        # 2. VÉRIFICATION DES POINTS
+        # 2. VÉRIFICATION PLACES POSITIVES
+        if placesRequired <= 0:
+            flash("Erreur : Le nombre de places doit être positif !")
+            return render_template('welcome.html', club=club, competitions=competitions)
+        
+        # 3. VÉRIFICATION DES POINTS
         club_points = int(club['points'])
         if club_points < placesRequired:
             flash(f"Erreur : Votre club n'a que {club_points} points, mais vous demandez {placesRequired} places !")
             return render_template('welcome.html', club=club, competitions=competitions)
         
-        # 3. VÉRIFICATION LIMITE DE 12 PLACES
+        # 4. VÉRIFICATION LIMITE DE 12 PLACES
         if placesRequired > MAX_BOOK:
             flash(f"Erreur : Vous ne pouvez pas réserver plus de {MAX_BOOK} places à la fois !")
             return render_template('welcome.html', club=club, competitions=competitions)
         
-        # 4. VÉRIFICATION PLACES DISPONIBLES
+        # 5. VÉRIFICATION PLACES DISPONIBLES
         available_places = int(competition['numberOfPlaces'])
         if available_places < placesRequired:
             flash(f"Erreur : Il ne reste que {available_places} places disponibles !")
             return render_template('welcome.html', club=club, competitions=competitions)
         
-        # 5. ✅ TOUTES LES VÉRIFICATIONS PASSÉES - EFFECTUER LA RÉSERVATION
+        # 6. ✅ TOUTES LES VÉRIFICATIONS PASSÉES - EFFECTUER LA RÉSERVATION
         
         # Dédution des places de la compétition
         competition['numberOfPlaces'] = available_places - placesRequired
